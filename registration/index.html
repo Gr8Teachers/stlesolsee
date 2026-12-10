@@ -12603,7 +12603,7 @@ for(const d of document.querySelectorAll('[data-c]'))d.innerHTML=`<div class="r$
 const TL=['Mr','Mrs','Ms','Miss','Mx','Dr'];
 const syncTitle=()=>{const v=$('Title').value.trim(),m=TL.find(o=>o.toLowerCase()==v.toLowerCase());if(m)$('Title').value=m;$('TitleSel').value=m||(v?'Other':'');$('Title').hidden=!!m||!v};
 $('TitleSel').addEventListener('change',e=>{const v=e.target.value;if(v=='Other'){$('Title').hidden=false;if(TL.includes($('Title').value))$('Title').value='';$('Title').focus()}else{$('Title').value=v;$('Title').hidden=true}});
-$('PTALocation').defaultValue='St Leonards';for(const r of f.elements.Delivery)if(r.value=='General class-based delivery')r.defaultChecked=r.checked=true;$('SiteCode').defaultValue='S628';
+$('PTALocation').defaultValue='St Leonards';for(const r of f.elements.JobSeeker)if(r.value=='No')r.defaultChecked=r.checked=true;for(const r of f.elements.Delivery)if(r.value=='General class-based delivery')r.defaultChecked=r.checked=true;$('SiteCode').defaultValue='S628';
 /* signatures (strokes kept in 400-unit-wide coordinates so they can travel in a QR code) */
 const SIG={},INK='#0b1a4a';
 for(const box of document.querySelectorAll('.sig')){const c=box.querySelector('canvas'),x=c.getContext('2d');let on=false,last,cur;
