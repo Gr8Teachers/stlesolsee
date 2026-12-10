@@ -12592,12 +12592,15 @@ const G={"w": 595.5, "h": 841.98, "t": {"Title": [0, 114.7, 292.0, 158.4, 178.2]
 const $=i=>document.getElementById(i), f=$('f'), LH=1.2207, KEEP=['ProviderName','Assessor'];
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 for(const d of document.querySelectorAll('[data-f]'))d.innerHTML=d.dataset.f.split('|').map(s=>{const[n,l,t='text',x]=s.split(':');
- const inp=t=='sel'?`<input id="${n}" name="${n}" type="text" list="l-${n}" aria-describedby="e-${n}"><datalist id="l-${n}">${['Mr','Mrs','Ms','Miss','Mx','Dr'].map(o=>`<option value="${o}">`).join('')}</datalist>`:t=='area'?`<textarea id="${n}" name="${n}" aria-describedby="e-${n}"></textarea>`:`<input id="${n}" name="${n}" type="${t}" aria-describedby="e-${n}">`;
- return `<div class="${x?'w':''}"><label class="t" for="${n}">${esc(l)}</label>${inp}<p class="err" id="e-${n}"></p></div>`}).join('');
+ const inp=t=='sel'?`<select id="${n}Sel" aria-label="${l}">${['','Mr','Mrs','Ms','Miss','Mx','Dr','Other'].map(o=>`<option value="${o}">${o==''?'Select…':o=='Other'?'Other (type it)':o}</option>`).join('')}</select><input id="${n}" name="${n}" type="text" hidden style="margin-top:8px" placeholder="Type the title" aria-describedby="e-${n}">`:t=='area'?`<textarea id="${n}" name="${n}" aria-describedby="e-${n}"></textarea>`:`<input id="${n}" name="${n}" type="${t}" aria-describedby="e-${n}">`;
+ return `<div class="${x?'w':''}"><label class="t" for="${t=='sel'?n+'Sel':n}">${esc(l)}</label>${inp}<p class="err" id="e-${n}"></p></div>`}).join('');
 for(const d of document.querySelectorAll('[data-r]')){const s=d.dataset.r,i=s.indexOf(':'),j=s.indexOf(':',i+1),n=s.slice(0,i),l=s.slice(i+1,j),o=s.slice(j+1).split(/\/(?=[A-Z])/);
  d.innerHTML=`<div role="radiogroup"${l?` aria-labelledby="q-${n}"`:` aria-label="${n}"`}>${l?`<span class="q" id="q-${n}">${esc(l)}</span>`:''}<div class="r">${o.map(v=>`<label><input type="radio" name="${n}" value="${esc(v)}">${esc(v)}</label>`).join('')}</div><p class="err" id="e-${n}"></p></div>`}
 for(const d of document.querySelectorAll('[data-c]'))d.innerHTML=`<div class="r">${d.dataset.c.split('|').map(s=>{const[n,l]=s.split(':');return `<label><input type="checkbox" name="${n}" id="${n}">${esc(l)}</label>`}).join('')}</div>`;
 
+const TL=['Mr','Mrs','Ms','Miss','Mx','Dr'];
+const syncTitle=()=>{const v=$('Title').value.trim(),m=TL.find(o=>o.toLowerCase()==v.toLowerCase());if(m)$('Title').value=m;$('TitleSel').value=m||(v?'Other':'');$('Title').hidden=!!m||!v};
+$('TitleSel').addEventListener('change',e=>{const v=e.target.value;if(v=='Other'){$('Title').hidden=false;if(TL.includes($('Title').value))$('Title').value='';$('Title').focus()}else{$('Title').value=v;$('Title').hidden=true}});
 $('PTALocation').defaultValue='St Leonards';$('SiteCode').defaultValue='S628';
 /* signatures (strokes kept in 400-unit-wide coordinates so they can travel in a QR code) */
 const SIG={},INK='#0b1a4a';
@@ -12737,12 +12740,12 @@ const applyReturn=o=>{SIG.ParticipantSig.set(dec(o.p));if(o.pn)$('ParticipantNam
  $('e-qr').textContent='';$('msg').className='';$('msg').textContent='Student’s signature added. Now sign as the provider and create the PDF.';$('ProviderSig').scrollIntoView({block:'center'})};
 /* student mode */
 const studentMode=async t=>{let o;try{o=await unpack(t)}catch(e){alert('This link is incomplete. Please scan the QR code again.');return}
- setData(o.d);document.body.classList.add('student');
+ setData(o.d);syncTitle();document.body.classList.add('student');
  for(const el of [...f.children])if(!['stu','pf','gd','stuEnd'].includes(el.id))el.classList.add('cso');
  for(const el of document.querySelectorAll('.top,main>.hint'))el.classList.add('cso');
  $('stu').hidden=false;$('stuEnd').hidden=false;
  const rows=[];
- for(const lab of f.querySelectorAll('label.t')){const e=$(lab.htmlFor);if(!e||SKIP.test(e.name)||!e.value)continue;let v=e.value;if(e.type=='date')v=dmy(v);else if(e.type=='time')v=tm(v);rows.push([lab.textContent.replace(' *',''),v])}
+ for(const lab of f.querySelectorAll('label.t')){const e=lab.htmlFor=='TitleSel'?$('Title'):$(lab.htmlFor);if(!e||SKIP.test(e.name)||!e.value)continue;let v=e.value;if(e.type=='date')v=dmy(v);else if(e.type=='time')v=tm(v);rows.push([lab.textContent.replace(' *',''),v])}
  for(const g of f.querySelectorAll('[role=radiogroup]')){const n=g.querySelector('input').name;if(SKIP.test(n))continue;const v=f.elements[n].value;if(v)rows.push([g.querySelector('.q')?.textContent||n,v])}
  const ids=[...f.querySelectorAll('input[type=checkbox]:checked')].filter(e=>/^ID/.test(e.name)).map(e=>e.parentNode.textContent);if(ids.length)rows.push(['ID sighted',ids.join('; ')]);
  const want=['Title','Family name','First name','Middle name','Other/preferred name','Date of birth','Gender','Country of birth','Language(s) spoken','Number and street','Suburb or town','State or territory','Postcode','Email','Mobile phone','Home phone','Work phone','Centrelink CRN','USI number','Full name on USI'];
@@ -12758,7 +12761,7 @@ const studentMode=async t=>{let o;try{o=await unpack(t)}catch(e){alert('This lin
  $('stuBack').onclick=()=>{$('retBox').hidden=true;$('stuDone').parentNode.hidden=false};
  setTimeout(()=>{for(const k in SIG)SIG[k].size()},50)};
 
-if(location.hash.startsWith('#s='))studentMode(location.hash.slice(3));else{prefill();load()}
+if(location.hash.startsWith('#s='))studentMode(location.hash.slice(3));else{prefill();load();syncTitle()}
 let url;
 f.addEventListener('input',e=>{$('done').hidden=true;$('msg').textContent='';const k=e.target.name,x=$('e-'+k);if(x){x.textContent='';$(k)?.setAttribute('aria-invalid',false)}if(/^ID/.test(k))$('e-ID').textContent=''});
 f.addEventListener('submit',async e=>{e.preventDefault();if(document.body.classList.contains('student'))return;const v=read(),E=check(v),m=$('msg');mark(E);$('done').hidden=true;m.textContent='';m.className='';
@@ -12773,7 +12776,7 @@ f.addEventListener('submit',async e=>{e.preventDefault();if(document.body.classL
   $('done').hidden=false;a.click()}
  catch(x){m.className='bad';m.textContent='The PDF could not be created: '+x.message}
  $('sub').disabled=false});
-const blank=keep=>{f.reset();stopScan();$('qrOut').hidden=true;reqId=null;for(const k in SIG)SIG[k].clear();if(keep)load();mark({});$('msg').textContent='';$('done').hidden=true;for(const d of f.querySelectorAll('details'))d.open=false;
+const blank=keep=>{f.reset();syncTitle();stopScan();$('qrOut').hidden=true;reqId=null;for(const k in SIG)SIG[k].clear();if(keep)load();mark({});$('msg').textContent='';$('done').hidden=true;for(const d of f.querySelectorAll('details'))d.open=false;
  if(url){URL.revokeObjectURL(url);url=null}$('dl').removeAttribute('href');$('dl').textContent='';scrollTo(0,0);$('Title').focus()};
 $('again').onclick=()=>blank(true);
 const c=$('clear'),calm=()=>{c.className='b';c.textContent='Clear form'};
