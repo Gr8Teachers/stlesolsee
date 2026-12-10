@@ -25,7 +25,9 @@ textarea{min-height:70px;resize:vertical;display:block}
 .r{display:flex;flex-wrap:wrap;gap:8px}
 .r label{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px 8px 12px;border:1px solid var(--line);border-radius:4px;cursor:pointer}
 .r label:has(:checked){border-color:var(--navy);background:#e8ebf7;box-shadow:inset 0 0 0 1px var(--navy)}
-.r input{width:18px;height:18px;margin:0;accent-color:var(--navy)}
+.r.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.r.list label{padding-right:12px}
+.r input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--navy)}
 details{margin-top:30px;background:var(--soft);padding:14px 18px;border-radius:4px}
 summary{font-size:20px;font-weight:700;cursor:pointer;min-height:32px}
 details .g,details .r{margin-top:12px}
@@ -12595,8 +12597,8 @@ for(const d of document.querySelectorAll('[data-f]'))d.innerHTML=d.dataset.f.spl
  const inp=t=='sel'?`<select id="${n}Sel" aria-label="${l}">${['','Mr','Mrs','Ms','Miss','Mx','Dr','Other'].map(o=>`<option value="${o}">${o==''?'Select…':o=='Other'?'Other (type it)':o}</option>`).join('')}</select><input id="${n}" name="${n}" type="text" hidden style="margin-top:8px" placeholder="Type the title" aria-describedby="e-${n}">`:t=='area'?`<textarea id="${n}" name="${n}" aria-describedby="e-${n}"></textarea>`:`<input id="${n}" name="${n}" type="${t}" aria-describedby="e-${n}">`;
  return `<div class="${x?'w':''}"><label class="t" for="${t=='sel'?n+'Sel':n}">${esc(l)}</label>${inp}<p class="err" id="e-${n}"></p></div>`}).join('');
 for(const d of document.querySelectorAll('[data-r]')){const s=d.dataset.r,i=s.indexOf(':'),j=s.indexOf(':',i+1),n=s.slice(0,i),l=s.slice(i+1,j),o=s.slice(j+1).split(/\/(?=[A-Z])/);
- d.innerHTML=`<div role="radiogroup"${l?` aria-labelledby="q-${n}"`:` aria-label="${n}"`}>${l?`<span class="q" id="q-${n}">${esc(l)}</span>`:''}<div class="r">${o.map(v=>`<label><input type="radio" name="${n}" value="${esc(v)}">${esc(v)}</label>`).join('')}</div><p class="err" id="e-${n}"></p></div>`}
-for(const d of document.querySelectorAll('[data-c]'))d.innerHTML=`<div class="r">${d.dataset.c.split('|').map(s=>{const[n,l]=s.split(':');return `<label><input type="checkbox" name="${n}" id="${n}">${esc(l)}</label>`}).join('')}</div>`;
+ d.innerHTML=`<div role="radiogroup"${l?` aria-labelledby="q-${n}"`:` aria-label="${n}"`}>${l?`<span class="q" id="q-${n}">${esc(l)}</span>`:''}<div class="r${o.length>2?' list':''}">${o.map(v=>`<label><input type="radio" name="${n}" value="${esc(v)}">${esc(v)}</label>`).join('')}</div><p class="err" id="e-${n}"></p></div>`}
+for(const d of document.querySelectorAll('[data-c]'))d.innerHTML=`<div class="r${d.dataset.c.split('|').length>2?' list':''}">${d.dataset.c.split('|').map(s=>{const[n,l]=s.split(':');return `<label><input type="checkbox" name="${n}" id="${n}">${esc(l)}</label>`}).join('')}</div>`;
 
 const TL=['Mr','Mrs','Ms','Miss','Mx','Dr'];
 const syncTitle=()=>{const v=$('Title').value.trim(),m=TL.find(o=>o.toLowerCase()==v.toLowerCase());if(m)$('Title').value=m;$('TitleSel').value=m||(v?'Other':'');$('Title').hidden=!!m||!v};
