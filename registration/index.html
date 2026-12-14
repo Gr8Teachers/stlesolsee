@@ -12733,10 +12733,11 @@ $('scanBtn').onclick=async()=>{$('e-qr').textContent='';$('qrOut').hidden=true;$
  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
  const tick=async()=>{if(!stream)return;if(vd.videoWidth){cv.width=vd.videoWidth;cv.height=vd.videoHeight;cx.drawImage(vd,0,0);
    const r=(window.jsQR.default||window.jsQR)(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});
-   if(r&&r.data.startsWith('SEEREG1.')&&r.data!==tick.last){tick.last=r.data;if(await gotCode(r.data,t=>{$('scanMsg').textContent=t}))return}}
+   if(r&&retPart(r.data)&&r.data!==tick.last){tick.last=r.data;if(await gotCode(r.data,t=>{$('scanMsg').textContent=t}))return}}
   raf=requestAnimationFrame(tick)};tick()};
-const gotCode=async(text,say)=>{if(!text||!text.startsWith('SEEREG1.')){say('That isn’t a signature QR code from this form.');return false}
- let o;try{o=await unpack(text.slice(8))}catch(e){say('Couldn’t read that code – try again.');return false}
+const retPart=t=>{if(!t)return null;if(t.startsWith('SEEREG1.'))return t.slice(8);const i=t.indexOf('#r=');return i>=0?t.slice(i+3):null};
+const gotCode=async(text,say)=>{const part=retPart(text);if(!part){say('That isn’t a signature QR code from this form.');return false}
+ let o;try{o=await unpack(part)}catch(e){say('Couldn’t read that code – try again.');return false}
  const fam=$('FamilyName').value.trim().toLowerCase(),df=(o.d?.FamilyName||'').trim().toLowerCase();
  if(reqId&&o.i!==reqId&&!(o.d&&fam&&fam==df)){say('That QR code belongs to a different form. Check you have the right student.');return false}
  if(!reqId&&o.d&&fam&&df&&fam!=df){say(`That QR code is for ${o.d.FirstName||''} ${o.d.FamilyName}, not the student on this form.`);return false}
@@ -12772,15 +12773,14 @@ const studentMode=async t=>{let o;try{o=await unpack(t)}catch(e){alert('This lin
  $('sum').innerHTML=rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
  $('ParticipantDate').closest('div').classList.add('cso');
  $('ParticipantName').value=[$('FirstName').value,$('FamilyName').value].filter(Boolean).join(' ');
- $('stuDone').onclick=async()=>{$('e-stu').textContent='';if(!SIG.ParticipantSig.drawn){$('e-stu').textContent='Please sign in the box first.';return}
-  const make=async tol=>pack({i:o.i,p:enc(SIG.ParticipantSig.strokes,tol),pn:$('ParticipantName').value.trim(),
+ const retLink=async()=>{const mk=async tol=>BASE+'#r='+await pack({i:o.i,d:o.d,p:enc(SIG.ParticipantSig.strokes,tol),pn:$('ParticipantName').value.trim(),
    ...(SIG.GuardianSig.drawn?{g:enc(SIG.GuardianSig.strokes,tol)}:{}),gn:$('GuardianName').value.trim()||undefined,ga:$('GuardianAppointed').checked?1:undefined});
-  let tol=2,t;do{t='SEEREG1.'+await make(tol);tol+=2}while(t.length>1400&&tol<20);
+  let tol=2,t;do{t=await mk(tol);tol+=2}while(t.length>2300&&tol<24);return t};
+ $('stuDone').onclick=async()=>{$('e-stu').textContent='';if(!SIG.ParticipantSig.drawn){$('e-stu').textContent='Please sign in the box first.';return}
+  const t=await retLink();
   drawQR($('retC'),t,Math.min(440,innerWidth-48));$('retBox').hidden=false;$('stuDone').parentNode.hidden=true;$('retBox').scrollIntoView({block:'start'})};
  $('stuShare').onclick=async()=>{const m=$('shareMsg');m.textContent='';
-  const mk=async tol=>'SEEREG1.'+await pack({i:o.i,d:o.d,p:enc(SIG.ParticipantSig.strokes,tol),pn:$('ParticipantName').value.trim(),
-   ...(SIG.GuardianSig.drawn?{g:enc(SIG.GuardianSig.strokes,tol)}:{}),gn:$('GuardianName').value.trim()||undefined,ga:$('GuardianAppointed').checked?1:undefined});
-  let tol=2,t;do{t=await mk(tol);tol+=2}while(t.length>2300&&tol<24);
+  const t=await retLink();
   const q=document.createElement('canvas');drawQR(q,t,900);const pad=40,cap=110,c=document.createElement('canvas');c.width=q.width+pad*2;c.height=q.height+pad*2+cap;
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(q,pad,pad+cap);x.fillStyle='#1b1f3b';x.font='bold 34px Calibri,Carlito,sans-serif';
   x.fillText('SEE registration – signed',pad,pad+40);x.font='28px Calibri,Carlito,sans-serif';x.fillText(`${$('ParticipantName').value.trim()} · ${dmy(today())}`,pad,pad+85);
@@ -12790,7 +12790,10 @@ const studentMode=async t=>{let o;try{o=await unpack(t)}catch(e){alert('This lin
  $('stuBack').onclick=()=>{$('retBox').hidden=true;$('stuDone').parentNode.hidden=false};
  setTimeout(()=>{for(const k in SIG)SIG[k].size()},50)};
 
-if(location.hash.startsWith('#s='))studentMode(location.hash.slice(3));else{prefill();load();syncTitle()}
+if(location.hash.startsWith('#s='))studentMode(location.hash.slice(3));
+else if(location.hash.startsWith('#r=')){const h=location.hash;history.replaceState(null,'',location.pathname+location.search);load();syncTitle();
+ gotCode(h,t=>{$('e-qr').textContent=t;$('e-qr').scrollIntoView({block:'center'})})}
+else{prefill();load();syncTitle()}
 let url;
 f.addEventListener('input',e=>{$('done').hidden=true;$('msg').textContent='';const k=e.target.name,x=$('e-'+k);if(x){x.textContent='';$(k)?.setAttribute('aria-invalid',false)}if(/^ID/.test(k))$('e-ID').textContent=''});
 f.addEventListener('submit',async e=>{e.preventDefault();if(document.body.classList.contains('student'))return;const v=read(),E=check(v),m=$('msg');mark(E);$('done').hidden=true;m.textContent='';m.className='';
