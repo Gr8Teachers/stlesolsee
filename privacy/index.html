@@ -162,13 +162,7 @@ body.student .cso{display:none!important}
 <p class="err" id="e-qrs"></p>
 <div class="qrbox" id="retBox" hidden><p><b>Show this QR code to TAFE staff.</b> Not with them? Save it as a picture and send it to them.</p><canvas id="retC"></canvas>
 <div class="r btns" style="margin-top:8px"><button type="button" class="b s" id="stuShare">Save or send QR picture</button><button type="button" class="b s" id="stuBack">Change something</button></div><p class="hint" id="shareMsg" role="status"></p></div>
-<details id="staff" style="margin-top:36px"><summary>TAFE staff only</summary>
-<p class="hint" style="margin-top:8px">Scan or upload the student’s QR code to load their signed form, then create the PDF. You can also scan their QR with your phone camera.</p>
-<div class="r btns" style="margin-top:10px"><button type="button" class="b" id="scanBtn">Scan student’s QR</button><button type="button" class="b" id="upBtn">Upload QR image</button><button type="submit" id="sub">Create PDF</button></div>
-<input type="file" id="qrFile" accept="image/*" hidden>
-<div class="qrbox" id="scanBox" hidden><p><b>Hold the student’s phone up to the camera</b>, with the QR code filling about half the screen.</p><video id="cam" playsinline muted></video><p id="scanMsg" class="hint" role="status"></p><button type="button" class="b s" id="scanStop">Cancel</button></div>
-<p class="err" id="e-qr"></p>
-</details>
+<div id="staffPdf" hidden class="go"><button type="submit" id="sub">Create PDF</button></div>
 <p id="msg" role="alert"></p>
 <div id="done" hidden role="status"><p><b>PDF created.</b> It should be in your downloads. If not: <a id="dl"></a></p><p class="hint" style="margin-top:6px">Save it to the student’s folder.</p><div class="r"><button type="button" class="b" id="again">Start another form</button></div></div>
 </form></main>
@@ -12696,28 +12690,7 @@ const applyQR=async(text,say)=>{const part=retPart(text);if(!part){say(text&&tex
  let o;try{o=await unpack(part)}catch(e){say('Couldn’t read that code – try again.');return false}
  blank(true);for(const k in o.v||{})$(k).value=o.v[k];for(const k of o.t||[])$(k).checked=true;
  SIG.Sig.set(dec(o.s||[]));if(o.g){$('gd').open=true;SIG.GSig.set(dec(o.g))}if(o.v?.Helper||o.v?.Relation)$('hp').open=true;
- stopScan();$('staff').open=true;$('e-qr').textContent='';const m=$('msg');m.className='';m.textContent=`${o.v?.Name||'Student'}’s signed form is loaded. Check it, then click Create PDF.`;$('sub').scrollIntoView({block:'center'});return true};
-let stream=null,raf=0;
-const stopScan=()=>{cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;$('scanBox').hidden=true};
-$('scanStop').onclick=stopScan;
-$('scanBtn').onclick=async()=>{$('e-qr').textContent='';$('scanBox').hidden=false;$('scanMsg').textContent='Starting the camera…';
- try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false})}
- catch(e){$('scanBox').hidden=true;$('e-qr').textContent='The camera could not start. Allow camera access for this page, or use Upload QR image.';return}
- const vd=$('cam');vd.srcObject=stream;await vd.play();$('scanMsg').textContent='Looking for the QR code…';
- const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let last='';
- const tick=async()=>{if(!stream)return;if(vd.videoWidth){cv.width=vd.videoWidth;cv.height=vd.videoHeight;cx.drawImage(vd,0,0);
-   const r=(window.jsQR.default||window.jsQR)(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});
-   if(r&&r.data&&r.data!==last){last=r.data;if(await applyQR(r.data,t=>{$('scanMsg').textContent=t}))return}}
-  raf=requestAnimationFrame(tick)};tick()};
-$('upBtn').onclick=()=>{$('qrFile').value='';$('qrFile').click()};
-$('qrFile').onchange=async()=>{const file=$('qrFile').files[0];if(!file)return;const say=t=>{$('e-qr').textContent=t};say('');stopScan();
- let bm;try{bm=await createImageBitmap(file)}catch(e){say('That picture couldn’t be opened. Try a screenshot (PNG or JPG).');return}
- const J=window.jsQR.default||window.jsQR;let hit=null;
- for(const max of [1600,1000,2400,700]){const k=Math.min(1,max/Math.max(bm.width,bm.height)),w=Math.round(bm.width*k),h=Math.round(bm.height*k),c=document.createElement('canvas');c.width=w;c.height=h;
-  const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(bm,0,0,w,h);
-  const r=J(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'});if(r&&r.data){hit=r.data;break}}
- if(!hit){say('No QR code found in that picture. Ask the student for a clear screenshot of the whole QR code.');return}
- await applyQR(hit,say)};
+ $('staffPdf').hidden=false;$('toQR').parentNode.hidden=true;const m=$('msg');m.className='';m.textContent=`${o.v?.Name||'Student'}’s signed form is loaded. Check it, then click Create PDF.`;$('sub').scrollIntoView({block:'center'});return true};
 let url;
 f.addEventListener('input',e=>{$('done').hidden=true;$('msg').textContent='';const k=e.target.name,x=$('e-'+k);if(x){x.textContent='';$(k)?.setAttribute('aria-invalid',false)}if(/^D\d/.test(k))$('e-D').textContent=''});
 f.addEventListener('submit',async e=>{e.preventDefault();const v=read(),E=check(v),m=$('msg');mark(E);$('done').hidden=true;m.textContent='';m.className='';
@@ -12734,6 +12707,6 @@ const blank=quiet=>{f.reset();for(const k in SIG)SIG[k].clear();$('retBox').hidd
 $('again').onclick=()=>blank();
 const c=$('clear'),calm=()=>{c.className='b';c.textContent='Clear form'};
 c.onclick=()=>{if(!c.classList.contains('sure')){c.className='b sure';c.textContent='Click again to clear';return}calm();blank()};
-if(location.hash.startsWith('#r=')){const h=location.hash;history.replaceState(null,'',location.pathname+location.search);applyQR(h,t=>{$('staff').open=true;$('e-qr').textContent=t})}
+if(location.hash.startsWith('#r=')){const h=location.hash;history.replaceState(null,'',location.pathname+location.search);applyQR(h,t=>{const m=$('msg');m.className='bad';m.textContent=t})}
 c.onblur=calm;f.addEventListener('input',calm);
 }</script></body></html>
