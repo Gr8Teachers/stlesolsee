@@ -27,6 +27,8 @@ textarea{min-height:70px;resize:vertical;display:block}
 .r label:has(:checked){border-color:var(--navy);background:#e8ebf7;box-shadow:inset 0 0 0 1px var(--navy)}
 .r.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 .r.list label{padding-right:12px}
+.r.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.r.btns button{width:100%;padding-left:12px;padding-right:12px}
 .r input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--navy)}
 details{margin-top:30px;background:var(--soft);padding:14px 18px;border-radius:4px}
 summary{font-size:20px;font-weight:700;cursor:pointer;min-height:32px}
@@ -138,7 +140,7 @@ body.student .cso{display:none!important}
 </section>
 <fieldset id="pf"><legend>Declaration by participant</legend>
 <p class="hint cso">Explain the privacy statement and declaration (page 4 of the form) before the participant signs.</p>
-<div class="cso" style="margin-bottom:16px"><div class="r"><button type="button" class="b" id="toPhone">Student signs on phone</button><button type="button" class="b" id="scanBtn">Scan student’s signature</button><button type="button" class="b" id="upBtn">Upload QR image</button><input type="file" id="qrFile" accept="image/*" hidden></div>
+<div class="cso" style="margin-bottom:16px"><div class="r btns"><button type="button" class="b" id="toPhone">Student signs on phone</button><button type="button" class="b" id="scanBtn">Scan student’s signature</button><button type="button" class="b" id="upBtn">Upload QR image</button><input type="file" id="qrFile" accept="image/*" hidden></div>
 <p class="hint" style="margin-top:6px">Student sent their QR back as a picture? Use <b>Upload QR image</b>.</p>
 <div class="qrbox" id="qrOut" hidden><p><b>Ask the student to scan this with their phone camera.</b> When they’ve signed, their phone shows a QR code. Then click <b>Scan student’s signature</b>.</p><canvas id="qrC"></canvas><p class="hint" id="qrNote"></p><div class="r" style="margin-top:8px"><button type="button" class="b s" id="copyLink">Copy link</button></div><p class="hint" id="copyMsg" role="status"></p></div>
 <div class="qrbox" id="scanBox" hidden><p><b>Hold the student’s phone up to the webcam</b>, with the QR code filling about half the screen.</p><video id="cam" playsinline muted></video><p id="scanMsg" class="hint" role="status"></p><button type="button" class="b s" id="scanStop">Cancel</button></div>
