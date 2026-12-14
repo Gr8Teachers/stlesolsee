@@ -59,7 +59,9 @@ button:disabled{opacity:.6;cursor:wait}
 body.student .cso{display:none!important}
 @media(max-width:560px){.g{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><main>
-<div class="top"><h1>SEE Direct Registration Form</h1><button type="button" class="b" id="clear">Clear form</button></div>
+<div class="top"><h1>SEE Direct Registration Form</h1><div class="r"><button type="button" class="b" id="openPdf">Open saved PDF</button><button type="button" class="b" id="clear">Clear form</button></div></div>
+<input type="file" id="pdfFile" accept="application/pdf,.pdf" hidden>
+<p class="hint" style="margin-bottom:6px">Assessor or CSO continuing a form? Use <b>Open saved PDF</b> to load a registration PDF made with this form, finish it, then create a new PDF.</p>
 <p class="hint">Family name and first name are needed. The PDF matches the paper form and is made on this device. Nothing you enter is sent anywhere.</p>
 <form id="f" novalidate autocomplete="off">
 
@@ -12702,6 +12704,7 @@ async function make(v){
  for(const k in G.s){const u=sigPng(k);if(!u)continue;const im=await d.embedPng(u.split(',')[1]),[pi,x0,x1,t,b]=G.s[k];
   const W=x1-x0-6,Hh=b-t-2,sc=Math.min(W/im.width,Hh/im.height),w=im.width*sc,h=im.height*sc;
   pages[pi].drawImage(im,{x:x0+3,y:H-(t+1)-(Hh+h)/2,width:w,height:h})}
+ d.getInfoDict().set(PDFLib.PDFName.of('SEERegData'),PDFLib.PDFHexString.fromText(JSON.stringify(fullData(v))));
  d.setTitle('SEE Direct Registration Form');d.setLanguage('en-AU');return d.save()}
 
 /* prefill from link: #FamilyName=...&FirstName=... (hash is never sent to the server) */
@@ -12874,6 +12877,25 @@ $('pvPdf').onclick=async()=>{if(!pvData)return;const o=pvData,btn=$('pvPdf');btn
   $('pvDone').textContent='Privacy PDF saved to your downloads. Save it to the student’s folder.'}
  catch(x){$('e-pv').textContent='The PDF could not be created: '+x.message}
  btn.disabled=false};
+/* ---------- the form's answers travel inside the PDF, so it can be opened again ---------- */
+const fullData=v=>{const o={};for(const e of f.elements){const k=e.name;if(!k||e.type=='file')continue;
+  if(e.type=='radio'){if(e.checked)o[k]=e.value}else if(e.type=='checkbox'){if(e.checked)o[k]=1}else if(e.value)o[k]=e.value}
+ if(v){for(const k of ['ParticipantName','GuardianName','ProviderName'])if(!o[k]&&v[k])o[k]=v[k];
+  for(const k of ['ParticipantDate','GuardianDate','ProviderDate'])if(!o[k]&&/^\d\d\/\d\d\/\d{4}$/.test(v[k]||''))o[k]=v[k].split('/').reverse().join('-')}
+ const s={};for(const k of ['ParticipantSig','GuardianSig','ProviderSig'])if(SIG[k].drawn&&SIG[k].strokes.length)s[k]=enc(SIG[k].strokes,0.6);
+ return{v:1,d:o,s}};
+$('openPdf').onclick=()=>{$('pdfFile').value='';$('pdfFile').click()};
+$('pdfFile').onchange=async()=>{const file=$('pdfFile').files[0];if(!file)return;const m=$('msg');
+ const fail=t=>{m.className='bad';m.textContent=t;m.scrollIntoView({block:'center'})};
+ let o;try{const d=await PDFLib.PDFDocument.load(new Uint8Array(await file.arrayBuffer()),{updateMetadata:false});
+  const x=d.getInfoDict().lookup(PDFLib.PDFName.of('SEERegData'));if(!x)return fail('That PDF has no saved answers in it. Only registration PDFs made with this form (from now on) can be opened.');
+  o=JSON.parse(x.decodeText())}catch(e){return fail('That file couldn’t be opened as a registration PDF.')}
+ blank(false);setData(o.d||{});syncTitle();
+ for(const k in o.s||{})if(SIG[k]){SIG[k].set(dec(o.s[k]))}
+ for(const dd of f.querySelectorAll('details'))if([...dd.querySelectorAll('input,textarea')].some(e=>(e.type=='checkbox'||e.type=='radio')?e.checked:e.value))dd.open=true;
+ if(o.s?.GuardianSig)$('gd').open=true;
+ requestAnimationFrame(()=>{for(const k in SIG)SIG[k].size()});
+ m.className='';m.textContent=`Loaded ${[$('FirstName').value,$('FamilyName').value].filter(Boolean).join(' ')||'the form'} from the PDF. Make your changes, then click Create PDF to save a new copy.`;scrollTo(0,0)};
 let url;
 f.addEventListener('input',e=>{$('done').hidden=true;$('msg').textContent='';const k=e.target.name,x=$('e-'+k);if(x){x.textContent='';$(k)?.setAttribute('aria-invalid',false)}if(/^ID/.test(k))$('e-ID').textContent=''});
 f.addEventListener('submit',async e=>{e.preventDefault();if(document.body.classList.contains('student'))return;const v=read(),E=check(v),m=$('msg');mark(E);$('done').hidden=true;m.textContent='';m.className='';
