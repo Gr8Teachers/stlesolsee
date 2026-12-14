@@ -189,6 +189,7 @@ body.student .cso{display:none!important}
 <p class="err" id="e-pv"></p>
 <div class="qrbox" id="pvGot" hidden><p id="pvGotMsg"></p></div>
 <h3 style="margin-top:22px">3. Save the privacy form as PDF</h3>
+<div class="g" style="margin-bottom:12px"><div><label class="t" for="pvDate">Signature date (collected)</label><input id="pvDate" type="date"><p class="hint" style="font-size:14px">Today by default; change it if needed.</p></div></div>
 <div class="r btns"><button type="button" id="pvPdf" disabled>Save privacy PDF</button></div>
 <p class="hint" id="pvDone" role="status"></p>
 </fieldset>
@@ -12775,7 +12776,7 @@ $('qrFile').onchange=async()=>{const file=$('qrFile').files[0];if(!file)return;c
 const applyReturn=o=>{SIG.ParticipantSig.set(dec(o.p));if(o.pn)$('ParticipantName').value=o.pn;
  if(o.g){SIG.GuardianSig.set(dec(o.g));$('gd').open=true;requestAnimationFrame(()=>SIG.GuardianSig.size())}
  if(o.gn)$('GuardianName').value=o.gn;if(o.ga)$('GuardianAppointed').checked=true;
- const t=today();if(!$('ParticipantDate').value)$('ParticipantDate').value=t;if(o.g&&!$('GuardianDate').value)$('GuardianDate').value=t;
+ const t=today();$('ParticipantDate').value=t;if(o.g)$('GuardianDate').value=t;
  stopScan();$('e-qr').textContent='';$('msg').className='';$('msg').textContent='Student’s signature added. Now sign as the provider and create the PDF.';$('ProviderSig').scrollIntoView({block:'center'})};
 /* student mode */
 const studentMode=async t=>{let o;try{o=await unpack(t)}catch(e){alert('This link is incomplete. Please scan the QR code again.');return}
@@ -12831,7 +12832,7 @@ const pvTake=async(text,say)=>{const i=text?text.indexOf('#r='):-1;
  pvStop();pvData=o;$('e-pv').textContent='';$('pvGot').hidden=false;$('pvDone').textContent='';
  const ticks=(o.t||[]).filter(k=>/^D/.test(k)).length;
  $('pvGotMsg').innerHTML=`<b>Collected:</b> ${esc(o.v?.Name||'(no name)')}, signed ${esc(o.v?.SigDate?dmy(o.v.SigDate):'')}. ${ticks} of 4 privacy boxes ticked; Code of Conduct ${(o.t||[]).includes('Agree')?'agreed':'<b>not agreed</b>'}.`;
- $('pvPdf').disabled=false;$('pvPdf').scrollIntoView({block:'center'});return true};
+ $('pvDate').value=today();$('pvPdf').disabled=false;$('pvPdf').scrollIntoView({block:'center'});return true};
 let pvStream=null,pvRaf=0;
 const pvStop=()=>{cancelAnimationFrame(pvRaf);pvStream?.getTracks().forEach(t=>t.stop());pvStream=null;$('pvScanBox').hidden=true};
 $('pvStop').onclick=pvStop;
@@ -12863,7 +12864,7 @@ $('pvPdf').onclick=async()=>{if(!pvData)return;const o=pvData,btn=$('pvPdf');btn
   const R=await d.embedFont(bytes(FONT),{subset:true}),pages=d.getPages(),ink=rgb(0,0,0),H=PV.H;
   (o.t||[]).forEach(k=>{const i=+k.slice(1);if(!(i>=1&&i<=4))return;const[x0,t,x1,b]=PV.BOX[i-1],q=1.3,p=pages[1];
    const L=(a,c)=>p.drawLine({start:{x:a[0],y:H-a[1]},end:{x:c[0],y:H-c[1]},thickness:1.1,color:ink});L([x0+q,t+q],[x1-q,b-q]);L([x0+q,b-q],[x1-q,t+q])});
-  const v={...(o.v||{})};for(const k of ['SigDate','GDate'])if(/^\d{4}-/.test(v[k]||''))v[k]=dmy(v[k]);if(!v.SigDate)v.SigDate=dmy(today());if(o.g&&!v.GDate)v.GDate=v.SigDate;
+  const v={...(o.v||{})},pd=$('pvDate').value?dmy($('pvDate').value):'';v.SigDate=pd;v.GDate=o.g?pd:'';
   for(const k in PV.T){const s=clean(v[k]||'');if(!s)continue;for(const[pi,x0,x1,base]of PV.T[k]){let z=11;while(z>6&&width(s,z)>x1-x0)z-=.5;pages[pi].drawText(s,{x:x0,y:H-base,size:z,font:R,color:ink})}}
   for(const k of ['s','g']){const u=o[k]&&strokePng(dec(o[k]));if(!u)continue;const im=await d.embedPng(u.split(',')[1]);
    for(const[pi,x0,x1,t,b]of PV.S[k]){const sc=Math.min((x1-x0)/im.width,(b-t)/im.height);pages[pi].drawImage(im,{x:x0,y:H-b,width:im.width*sc,height:im.height*sc})}}
@@ -12887,7 +12888,7 @@ f.addEventListener('submit',async e=>{e.preventDefault();if(document.body.classL
   $('done').hidden=false;a.click()}
  catch(x){m.className='bad';m.textContent='The PDF could not be created: '+x.message}
  $('sub').disabled=false});
-const blank=keep=>{f.reset();pvStop();pvData=null;$('pvGot').hidden=true;$('pvOut').hidden=true;$('pvPdf').disabled=true;$('pvDone').textContent='';$('e-pv').textContent='';syncTitle();stopScan();$('qrOut').hidden=true;reqId=null;for(const k in SIG)SIG[k].clear();if(keep)load();mark({});$('msg').textContent='';$('done').hidden=true;for(const d of f.querySelectorAll('details'))d.open=false;
+const blank=keep=>{f.reset();pvStop();pvData=null;$('pvGot').hidden=true;$('pvOut').hidden=true;$('pvPdf').disabled=true;$('pvDate').value='';$('pvDone').textContent='';$('e-pv').textContent='';syncTitle();stopScan();$('qrOut').hidden=true;reqId=null;for(const k in SIG)SIG[k].clear();if(keep)load();mark({});$('msg').textContent='';$('done').hidden=true;for(const d of f.querySelectorAll('details'))d.open=false;
  if(url){URL.revokeObjectURL(url);url=null}$('dl').removeAttribute('href');$('dl').textContent='';scrollTo(0,0);$('Title').focus()};
 $('again').onclick=()=>blank(true);
 const c=$('clear'),calm=()=>{c.className='b';c.textContent='Clear form'};

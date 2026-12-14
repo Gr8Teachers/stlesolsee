@@ -144,13 +144,13 @@ body.student .cso{display:none!important}
 <div class="sig" id="Sig"><canvas></canvas></div>
 <p class="err" id="e-Sig"></p>
 <p class="hint" style="margin-top:6px">Your signature goes on both the privacy declaration and the Code of Conduct.</p>
-<div class="g" style="margin-top:14px" data-f="SigDate:Today’s date:date"></div>
+<div class="g" style="margin-top:14px" data-f="SigDate:Date (collected):date"></div>
 </fieldset>
 
 <details id="gd"><summary>Under 18 – parent/guardian to sign</summary>
 <div class="sigrow" style="margin-top:12px"><span class="q">Parent/guardian signature</span><button type="button" class="b s" data-clear="GSig">Clear</button></div>
 <div class="sig" id="GSig"><canvas></canvas></div>
-<div class="g" style="margin-top:14px" data-f="GDate:Today’s date:date"></div>
+<div class="g" style="margin-top:14px" data-f="GDate:Date (collected):date"></div>
 </details>
 
 <details id="hp"><summary>Someone read these documents to you</summary>
@@ -12594,7 +12594,7 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&qu
 for(const d of document.querySelectorAll('[data-f]'))d.innerHTML=d.dataset.f.split('|').map(s=>{const[n,l,t='text',x]=s.split(':');
  return `<div class="${x?'w':''}"><label class="t" for="${n}">${esc(l)}</label><input id="${n}" name="${n}" type="${t}" aria-describedby="e-${n}"><p class="err" id="e-${n}"></p></div>`}).join('');
 const p2=n=>String(n).padStart(2,'0'),today=()=>{const n=new Date;return `${n.getFullYear()}-${p2(n.getMonth()+1)}-${p2(n.getDate())}`},dmy=s=>s.split('-').reverse().join('/');
-$('SigDate').value=today();
+const dates=on=>{for(const k of ['SigDate','GDate'])$(k).closest('div').hidden=!on};dates(false);
 
 /* signatures (strokes kept in 400-unit-wide coordinates so they can travel in a QR code) */
 const SIG={},INK='#0b1a4a';
@@ -12628,7 +12628,6 @@ const width=(s,z)=>{let w=0;for(const c of s)w+=face.glyphForCodePoint(c.codePoi
 const fitSize=(s,W)=>{for(let z=11;z>=6;z-=.5)if(width(s,z)<=W)return z;return 0};
 const clean=s=>s.normalize('NFC').replace(/\s+/g,' ').trim();
 const read=()=>{const v={};for(const k in T){const e=$(k);let s=clean(e.value||'');if(s&&e.type=='date')s=dmy(s);v[k]=s}
- if(!v.SigDate&&SIG.Sig.drawn)v.SigDate=dmy(today());if(!v.GDate&&SIG.GSig.drawn)v.GDate=dmy(today());
  for(const k of ['D1','D2','D3','D4','Agree'])v[k]=$(k).checked;return v};
 const check=v=>{const E={};
  if(!v.Name)E.Name='Enter the student’s name.';
@@ -12667,7 +12666,7 @@ const enc=(st,tol)=>st.map(s=>{const o=[];let lx=null,ly=null,px=-99,py=-99;
   if(lx===null)o.push(X,Y);else o.push(X-lx,Y-ly);lx=X;ly=Y});return o});
 const dec=st=>st.map(o=>{const r=[];let x=0,y=0;for(let i=0;i<o.length;i+=2){if(i){x+=o[i];y+=o[i+1]}else{x=o[0];y=o[1]}r.push([x,y])}return r});
 const BASE=location.protocol.startsWith('http')?location.origin+location.pathname:'https://gr8teachers.github.io/stlesolsee/privacy/';
-const FIELDS=['Name','SigDate','GDate','Helper','Relation'],TICKS=['D1','D2','D3','D4','Agree'];
+const FIELDS=['Name','Helper','Relation'],TICKS=['D1','D2','D3','D4','Agree'];
 const retLink=async()=>{const mk=async tol=>{const o={v:{}};for(const k of FIELDS)if($(k).value)o.v[k]=$(k).value;o.t=TICKS.filter(k=>$(k).checked);
   o.s=enc(SIG.Sig.strokes,tol);if(SIG.GSig.drawn)o.g=enc(SIG.GSig.strokes,tol);return BASE+'#r='+await pack(o)};
  let tol=2,t;do{t=await mk(tol);tol+=2}while(t.length>2000&&tol<24);return t};
@@ -12690,7 +12689,7 @@ const applyQR=async(text,say)=>{const part=retPart(text);if(!part){say(text&&tex
  let o;try{o=await unpack(part)}catch(e){say('Couldn’t read that code – try again.');return false}
  blank(true);for(const k in o.v||{})$(k).value=o.v[k];for(const k of o.t||[])$(k).checked=true;
  SIG.Sig.set(dec(o.s||[]));if(o.g){$('gd').open=true;SIG.GSig.set(dec(o.g))}if(o.v?.Helper||o.v?.Relation)$('hp').open=true;
- $('staffPdf').hidden=false;$('toQR').parentNode.hidden=true;const m=$('msg');m.className='';m.textContent=`${o.v?.Name||'Student'}’s signed form is loaded. Check it, then click Create PDF.`;$('sub').scrollIntoView({block:'center'});return true};
+ $('staffPdf').hidden=false;dates(true);$('SigDate').value=today();if(o.g)$('GDate').value=today();$('toQR').parentNode.hidden=true;const m=$('msg');m.className='';m.textContent=`${o.v?.Name||'Student'}’s signed form is loaded. Check it, then click Create PDF.`;$('sub').scrollIntoView({block:'center'});return true};
 let url;
 f.addEventListener('input',e=>{$('done').hidden=true;$('msg').textContent='';const k=e.target.name,x=$('e-'+k);if(x){x.textContent='';$(k)?.setAttribute('aria-invalid',false)}if(/^D\d/.test(k))$('e-D').textContent=''});
 f.addEventListener('submit',async e=>{e.preventDefault();const v=read(),E=check(v),m=$('msg');mark(E);$('done').hidden=true;m.textContent='';m.className='';
@@ -12702,7 +12701,7 @@ f.addEventListener('submit',async e=>{e.preventDefault();const v=read(),E=check(
   const a=$('dl');a.href=url;a.download=('SEE-Privacy-and-Code-of-Conduct_'+v.Name).replace(/[^\p{L}\p{M}\p{N}_-]+/gu,'-').slice(0,120)+'.pdf';a.textContent='download '+a.download;$('done').hidden=false;a.click()}
  catch(x){m.className='bad';m.textContent='The PDF could not be created: '+x.message}
  $('sub').disabled=false});
-const blank=quiet=>{f.reset();for(const k in SIG)SIG[k].clear();$('retBox').hidden=true;$('toQR').parentNode.hidden=false;$('SigDate').value=today();mark({});$('msg').textContent='';$('done').hidden=true;for(const d of f.querySelectorAll('details'))d.open=false;
+const blank=quiet=>{f.reset();for(const k in SIG)SIG[k].clear();$('retBox').hidden=true;$('toQR').parentNode.hidden=false;dates(false);mark({});$('msg').textContent='';$('done').hidden=true;for(const d of f.querySelectorAll('details'))d.open=false;
  if(url){URL.revokeObjectURL(url);url=null}if(!quiet)scrollTo(0,0)};
 $('again').onclick=()=>blank();
 const c=$('clear'),calm=()=>{c.className='b';c.textContent='Clear form'};
