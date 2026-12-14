@@ -138,8 +138,9 @@ body.student .cso{display:none!important}
 </section>
 <fieldset id="pf"><legend>Declaration by participant</legend>
 <p class="hint cso">Explain the privacy statement and declaration (page 4 of the form) before the participant signs.</p>
-<div class="cso" style="margin-bottom:16px"><div class="r"><button type="button" class="b" id="toPhone">Student signs on phone</button><button type="button" class="b" id="scanBtn">Scan student’s signature</button></div>
-<div class="qrbox" id="qrOut" hidden><p><b>Ask the student to scan this with their phone camera.</b> When they’ve signed, their phone shows a QR code. Then click <b>Scan student’s signature</b>.</p><canvas id="qrC"></canvas><p class="hint" id="qrNote"></p></div>
+<div class="cso" style="margin-bottom:16px"><div class="r"><button type="button" class="b" id="toPhone">Student signs on phone</button><button type="button" class="b" id="scanBtn">Scan student’s signature</button><button type="button" class="b" id="upBtn">Upload QR image</button><input type="file" id="qrFile" accept="image/*" hidden></div>
+<p class="hint" style="margin-top:6px">Student sent their QR back as a picture? Use <b>Upload QR image</b>.</p>
+<div class="qrbox" id="qrOut" hidden><p><b>Ask the student to scan this with their phone camera.</b> When they’ve signed, their phone shows a QR code. Then click <b>Scan student’s signature</b>.</p><canvas id="qrC"></canvas><p class="hint" id="qrNote"></p><div class="r" style="margin-top:8px"><button type="button" class="b s" id="copyLink">Copy link</button></div><p class="hint" id="copyMsg" role="status"></p></div>
 <div class="qrbox" id="scanBox" hidden><p><b>Hold the student’s phone up to the webcam</b>, with the QR code filling about half the screen.</p><video id="cam" playsinline muted></video><p id="scanMsg" class="hint" role="status"></p><button type="button" class="b s" id="scanStop">Cancel</button></div>
 <p class="err" id="e-qr"></p></div>
 <div class="sigrow"><span class="q">Participant signature</span><button type="button" class="b s" data-clear="ParticipantSig">Clear</button></div>
@@ -156,7 +157,7 @@ body.student .cso{display:none!important}
 </details>
 
 <div id="stuEnd" hidden><div class="go"><button type="button" id="stuDone">I’ve signed – show my QR code</button></div><p class="err" id="e-stu"></p>
-<div class="qrbox" id="retBox" hidden><p><b>Show this QR code to the staff member.</b> Keep the screen bright until they’ve scanned it.</p><canvas id="retC"></canvas><button type="button" class="b s" id="stuBack">Change my signature</button></div></div>
+<div class="qrbox" id="retBox" hidden><p><b>Show this QR code to the staff member.</b> Keep the screen bright until they’ve scanned it.</p><canvas id="retC"></canvas><p class="hint">Not with the staff member? Save this QR code as a picture and send it to them.</p><div class="r" style="margin-top:8px"><button type="button" class="b s" id="stuShare">Save or send QR picture</button><button type="button" class="b s" id="stuBack">Change my signature</button></div><p class="hint" id="shareMsg" role="status"></p></div></div>
 <fieldset><legend>TAFE NSW use only – declaration by SEE provider</legend>
 <div class="sigrow"><span class="q">Provider’s signature</span><button type="button" class="b s" data-clear="ProviderSig">Clear</button></div>
 <div class="sig" id="ProviderSig"><canvas></canvas></div>
@@ -12712,11 +12713,12 @@ const enc=(st,tol)=>st.map(s=>{const o=[];let lx=null,ly=null,px=-99,py=-99;
  s.forEach(([p,q],i)=>{const X=Math.round(p),Y=Math.round(q);if(i&&i<s.length-1&&Math.hypot(X-px,Y-py)<tol)return;px=X;py=Y;
   if(lx===null)o.push(X,Y);else o.push(X-lx,Y-ly);lx=X;ly=Y});return o});
 const dec=st=>st.map(o=>{const r=[];let x=0,y=0;for(let i=0;i<o.length;i+=2){if(i){x+=o[i];y+=o[i+1]}else{x=o[0];y=o[1]}r.push([x,y])}return r});
-let reqId=null;
+let reqId=null,lastLink='';
+$('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(lastLink);$('copyMsg').textContent='Link copied. Paste it into a text or Teams message to the student.'}catch(e){prompt('Copy this link:',lastLink)}};
 $('toPhone').onclick=async()=>{const v=read(),E=check(v);delete E.ParticipantName;$('e-qr').textContent='';
  const ks=Object.keys(E);if(ks.length){mark(E);$('e-qr').textContent='Fix the highlighted fields first.';const first=$(ks.find(k=>$(k))||'');first?.focus();first?.scrollIntoView({block:'center'});return}
  reqId=Math.random().toString(36).slice(2,8);
- const link=BASE+'#s='+await pack({i:reqId,d:formData()});
+ const link=BASE+'#s='+await pack({i:reqId,d:formData()});lastLink=link;$('copyMsg').textContent='';
  const n=drawQR($('qrC'),link,Math.min(460,innerWidth-80));$('qrOut').hidden=false;$('scanBox').hidden=true;
  $('qrNote').textContent=`Reference ${reqId}. The details travel inside the QR code itself; nothing is uploaded.`;
  $('qrOut').scrollIntoView({block:'center'})};
@@ -12731,15 +12733,30 @@ $('scanBtn').onclick=async()=>{$('e-qr').textContent='';$('qrOut').hidden=true;$
  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
  const tick=async()=>{if(!stream)return;if(vd.videoWidth){cv.width=vd.videoWidth;cv.height=vd.videoHeight;cx.drawImage(vd,0,0);
    const r=(window.jsQR.default||window.jsQR)(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});
-   if(r&&r.data.startsWith('SEEREG1.')){try{const o=await unpack(r.data.slice(8));
-     if(reqId&&o.i!==reqId){$('scanMsg').textContent='That QR code belongs to a different form. Check you have the right student.';}
-     else{stopScan();applyReturn(o);return}}catch(e){$('scanMsg').textContent='Couldn’t read that code – try again.'}}}
+   if(r&&r.data.startsWith('SEEREG1.')&&r.data!==tick.last){tick.last=r.data;if(await gotCode(r.data,t=>{$('scanMsg').textContent=t}))return}}
   raf=requestAnimationFrame(tick)};tick()};
+const gotCode=async(text,say)=>{if(!text||!text.startsWith('SEEREG1.')){say('That isn’t a signature QR code from this form.');return false}
+ let o;try{o=await unpack(text.slice(8))}catch(e){say('Couldn’t read that code – try again.');return false}
+ const fam=$('FamilyName').value.trim().toLowerCase(),df=(o.d?.FamilyName||'').trim().toLowerCase();
+ if(reqId&&o.i!==reqId&&!(o.d&&fam&&fam==df)){say('That QR code belongs to a different form. Check you have the right student.');return false}
+ if(!reqId&&o.d&&fam&&df&&fam!=df){say(`That QR code is for ${o.d.FirstName||''} ${o.d.FamilyName}, not the student on this form.`);return false}
+ if(o.d&&!fam){setData(o.d);syncTitle()}
+ applyReturn(o);return true};
+/* upload a picture of the QR (CSO) */
+$('upBtn').onclick=()=>{$('qrFile').value='';$('qrFile').click()};
+$('qrFile').onchange=async()=>{const file=$('qrFile').files[0];if(!file)return;const say=t=>{$('e-qr').textContent=t};say('');stopScan();$('qrOut').hidden=true;
+ let bm;try{bm=await createImageBitmap(file)}catch(e){say('That picture couldn’t be opened. Try a screenshot (PNG or JPG).');return}
+ const J=window.jsQR.default||window.jsQR;let hit=null;
+ for(const max of [1600,1000,2400,700]){const k=Math.min(1,max/Math.max(bm.width,bm.height)),w=Math.round(bm.width*k),h=Math.round(bm.height*k),c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(bm,0,0,w,h);
+  const r=J(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'});if(r&&r.data){hit=r.data;break}}
+ if(!hit){say('No QR code found in that picture. Ask the student for a clear screenshot of the whole QR code.');return}
+ await gotCode(hit,say)};
 const applyReturn=o=>{SIG.ParticipantSig.set(dec(o.p));if(o.pn)$('ParticipantName').value=o.pn;
  if(o.g){SIG.GuardianSig.set(dec(o.g));$('gd').open=true;requestAnimationFrame(()=>SIG.GuardianSig.size())}
  if(o.gn)$('GuardianName').value=o.gn;if(o.ga)$('GuardianAppointed').checked=true;
  const t=today();if(!$('ParticipantDate').value)$('ParticipantDate').value=t;if(o.g&&!$('GuardianDate').value)$('GuardianDate').value=t;
- $('e-qr').textContent='';$('msg').className='';$('msg').textContent='Student’s signature added. Now sign as the provider and create the PDF.';$('ProviderSig').scrollIntoView({block:'center'})};
+ stopScan();$('e-qr').textContent='';$('msg').className='';$('msg').textContent='Student’s signature added. Now sign as the provider and create the PDF.';$('ProviderSig').scrollIntoView({block:'center'})};
 /* student mode */
 const studentMode=async t=>{let o;try{o=await unpack(t)}catch(e){alert('This link is incomplete. Please scan the QR code again.');return}
  setData(o.d);syncTitle();document.body.classList.add('student');
@@ -12760,6 +12777,16 @@ const studentMode=async t=>{let o;try{o=await unpack(t)}catch(e){alert('This lin
    ...(SIG.GuardianSig.drawn?{g:enc(SIG.GuardianSig.strokes,tol)}:{}),gn:$('GuardianName').value.trim()||undefined,ga:$('GuardianAppointed').checked?1:undefined});
   let tol=2,t;do{t='SEEREG1.'+await make(tol);tol+=2}while(t.length>1400&&tol<20);
   drawQR($('retC'),t,Math.min(440,innerWidth-48));$('retBox').hidden=false;$('stuDone').parentNode.hidden=true;$('retBox').scrollIntoView({block:'start'})};
+ $('stuShare').onclick=async()=>{const m=$('shareMsg');m.textContent='';
+  const mk=async tol=>'SEEREG1.'+await pack({i:o.i,d:o.d,p:enc(SIG.ParticipantSig.strokes,tol),pn:$('ParticipantName').value.trim(),
+   ...(SIG.GuardianSig.drawn?{g:enc(SIG.GuardianSig.strokes,tol)}:{}),gn:$('GuardianName').value.trim()||undefined,ga:$('GuardianAppointed').checked?1:undefined});
+  let tol=2,t;do{t=await mk(tol);tol+=2}while(t.length>2300&&tol<24);
+  const q=document.createElement('canvas');drawQR(q,t,900);const pad=40,cap=110,c=document.createElement('canvas');c.width=q.width+pad*2;c.height=q.height+pad*2+cap;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(q,pad,pad+cap);x.fillStyle='#1b1f3b';x.font='bold 34px Calibri,Carlito,sans-serif';
+  x.fillText('SEE registration – signed',pad,pad+40);x.font='28px Calibri,Carlito,sans-serif';x.fillText(`${$('ParticipantName').value.trim()} · ${dmy(today())}`,pad,pad+85);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png')),name=('SEE-signature-'+($('FamilyName').value||'student')).replace(/[^\p{L}\p{N}-]+/gu,'-')+'.png',file=new File([blob],name,{type:'image/png'});
+  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'SEE registration – signed'});m.textContent='Sent. Thank you!';return}}catch(e){if(e.name=='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();m.textContent='Saved to your downloads. Send the picture to the staff member.'};
  $('stuBack').onclick=()=>{$('retBox').hidden=true;$('stuDone').parentNode.hidden=false};
  setTimeout(()=>{for(const k in SIG)SIG[k].size()},50)};
 
