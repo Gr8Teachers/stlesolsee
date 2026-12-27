@@ -42,6 +42,9 @@ table.grid{border-collapse:separate;border-spacing:3px;width:100%;min-width:900p
 .chip small{color:var(--soft);margin-left:4px;font-size:12px;min-width:1.3em;text-align:right}
 .chip.on small{color:inherit}
 .topics{container-type:inline-size}
+/* Beside the EAL unit box, the rows spread out to end level with that box's last line. */
+@media(min-width:761px){.topics{display:flex;flex-direction:column}.topics .chips{flex:1;align-content:space-between}.chip{min-height:30px}}
+@media(min-width:1040px){.chip{min-height:38px}}
 @container (max-width:320px) or ((min-width:460px) and (max-width:525px)){.chip{font-size:13px;padding:3px 6px}}
 select{width:100%;padding:8px 10px;border:1px solid var(--soft);border-radius:6px;background:var(--card);min-height:38px}
 .row{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}
