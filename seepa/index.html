@@ -61,6 +61,21 @@ ul.res{list-style:none;margin:0;padding:0;background:var(--card);border:1px soli
 .ind{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
 .ind span{background:var(--tint);border-radius:4px;padding:1px 7px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .ind span.hit{background:var(--acc);color:var(--acc-ink)}
+/* Core skill colours, sampled from the ACSF (and its Pre Level 1 supplement) and, for Digital, the Digital Literacy Skills Framework.
+   --k is the colour, --ki the text on it, --kt the colour that the light tint is mixed from. */
+.k1{--k:#fbab18;--ki:#17262b}.k2{--k:#ec008c;--ki:#fff}.k3{--k:#00aeef;--ki:#17262b}.k4{--k:#803f8d;--ki:#fff}.k5{--k:#40ae49;--ki:#17262b}.k6{--k:#002d3f;--ki:#fff}
+.k{--kt:var(--k);--mix:20%}
+.grid th.k button{background:var(--k);color:var(--ki);border-color:var(--k)}
+.grid td.k button{background:color-mix(in srgb,var(--kt) var(--mix),var(--card))}
+.grid td.k small{color:var(--ink)}
+.grid td.k button:disabled{background:color-mix(in srgb,var(--kt) 8%,var(--card));opacity:.55}
+.grid .k button:hover:not(:disabled){border-color:var(--ink)}
+.grid .k button.on{background:var(--k)!important;color:var(--ki)!important;border-color:var(--ink)!important;box-shadow:0 0 0 1px var(--ink)}
+.grid .k button.on small{color:inherit}
+.grid th.k button.on::before,.grid td.k button.on b::before{content:'\2713\00a0'}
+.ind span.k{background:color-mix(in srgb,var(--kt) var(--mix),var(--card))}
+.ind span.k.hit{background:var(--k);color:var(--ki)}
+@media(prefers-color-scheme:dark){.k{--mix:34%}.k6{--kt:#267ab3}.grid th.k6 button{border-color:var(--soft)}}
 .meta{margin:2px 0;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
 .meta b{color:var(--ink);font-weight:600}
 .flag{background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:1px 6px;font-size:12.5px;font-weight:600;white-space:nowrap}
@@ -117,7 +132,7 @@ dd a{color:var(--acc)}
 var D=JSON.parse(document.getElementById('data').textContent),T=D.tasks,U=D.units;
 var LV=[['PLA','Pre Level 1 A'],['PLB','Pre Level 1 B'],['1','Level 1'],['2','Level 2'],['3','Level 3']];
 var SK=[['Learning',['01','02']],['Reading',['03','04']],['Writing',['05','06']],['Oral Communication',['07','08']],['Numeracy',['09','10','11']],['Digital',['12','13']]];
-var skOf={};SK.forEach(function(s){s[1].forEach(function(n){skOf[n]=s[0]})});
+var skOf={},skCls={};SK.forEach(function(s,i){skCls[s[0]]='k k'+(i+1);s[1].forEach(function(n){skOf[n]=s[0]})});
 if(!D.base)document.body.classList.add('nolinks');
 var S={q:'',lv:[],sk:[],ind:[],all:false,tp:[],u:'',conf:false,aud:false,dig:false,sort:'a'};
 var $=function(i){return document.getElementById(i)};
@@ -153,11 +168,11 @@ function toggle(a,v){var i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
 var cells={},chips={};
 (function(){
   var g=$('grid'),hr=el('tr',{},[el('td')]);
-  SK.forEach(function(s){var b=el('button',{type:'button',text:s[0],on:function(){toggle(S.sk,s[0]);draw()}});cells['s'+s[0]]=b;hr.append(el('th',{colspan:s[1].length,scope:'colgroup'},[b]))});
+  SK.forEach(function(s){var b=el('button',{type:'button',text:s[0],on:function(){toggle(S.sk,s[0]);draw()}});cells['s'+s[0]]=b;hr.append(el('th',{colspan:s[1].length,scope:'colgroup',cls:skCls[s[0]]},[b]))});
   g.append(el('thead',{},[hr]));var tb=el('tbody');
   LV.forEach(function(l){var b=el('button',{type:'button',text:l[1],on:function(){toggle(S.lv,l[0]);draw()}});cells['l'+l[0]]=b;
     var r=el('tr',{},[el('th',{scope:'row'},[b])]);
-    SK.forEach(function(s){s[1].forEach(function(n){var i=l[0]+'.'+n,sm=el('small'),c=el('button',{type:'button',on:function(){toggle(S.ind,i);draw()}},[el('b',{text:i}),sm]);c.n=sm;cells[i]=c;r.append(el('td',{},[c]))})});tb.append(r)});
+    SK.forEach(function(s){s[1].forEach(function(n){var i=l[0]+'.'+n,sm=el('small'),c=el('button',{type:'button',on:function(){toggle(S.ind,i);draw()}},[el('b',{text:i}),sm]);c.n=sm;cells[i]=c;r.append(el('td',{cls:skCls[s[0]]},[c]))})});tb.append(r)});
   g.append(tb);
   D.topics.slice().sort().forEach(function(n){var sm=el('small'),c=el('button',{type:'button',cls:'chip',on:function(){toggle(S.tp,n);draw()}},[n,sm]);c.n=sm;chips[n]=c;$('topics').append(c)});
 })();
@@ -184,7 +199,7 @@ function link(t,u,c){return el('a',{href:safe(u),target:'_blank',rel:'noopener',
 var EXT={pdf:'PDF',docx:'Word'};
 function card(t){
   var L=el('div',{},[el('h3',{text:t.t})]),ind=el('div',{cls:'ind'});
-  t.k.forEach(function(k){var hit=S.ind.length?S.ind.includes(k.i):(S.lv.length||S.sk.length)&&(!S.lv.length||S.lv.includes(k.l))&&(!S.sk.length||S.sk.includes(k.s));ind.append(el('span',{text:k.i,cls:hit?'hit':''}))});
+  t.k.forEach(function(k){var hit=S.ind.length?S.ind.includes(k.i):(S.lv.length||S.sk.length)&&(!S.lv.length||S.lv.includes(k.l))&&(!S.sk.length||S.sk.includes(k.s));ind.append(el('span',{text:k.i,cls:skCls[k.s]+(hit?' hit':'')}))});
   L.append(ind);
   L.append(el('p',{cls:'meta',text:t.tp.join(', ')+(t.dg?', digitalised':'')}));
   if(t.u.length)t.u.forEach(function(u){L.append(el('p',{cls:'meta'},[el('b',{text:u[0]}),' '+U[u[0]].t+' ',u[1]==='check'?el('span',{cls:'flag',text:'Suggested Unit ONLY'}):null]))});
